@@ -3,7 +3,14 @@ from datetime import date
 import pandas as pd
 import streamlit as st
 
-from common import supabase, load_games, load_plays, record_play_dialog
+from common import (
+    supabase,
+    load_games,
+    load_plays,
+    load_setup_groups,
+    record_play_dialog,
+    setup_picks_dialog,
+)
 
 st.title("🎲 Solo Tracker")
 
@@ -18,12 +25,10 @@ st.markdown(
     div[data-testid="stHorizontalBlock"]:has(.keep-row):not(:has(div[data-testid="stHorizontalBlock"])) > div[data-testid="stColumn"] {
         min-width: 0 !important;
         width: auto !important;
+        flex: 1 1 0 !important;
     }
     div[data-testid="stHorizontalBlock"]:has(.keep-row):not(:has(div[data-testid="stHorizontalBlock"])) > div[data-testid="stColumn"]:first-child {
         flex: 2 1 0 !important;
-    }
-    div[data-testid="stHorizontalBlock"]:has(.keep-row):not(:has(div[data-testid="stHorizontalBlock"])) > div[data-testid="stColumn"]:last-child {
-        flex: 1 1 0 !important;
     }
     </style>
     """,
@@ -86,6 +91,7 @@ with st.expander("Add Game"):
 games = load_games()
 games_dict = {str(game["id"]): game for game in games}
 plays = load_plays()
+setup_groups_by_game = load_setup_groups()
 
 # --------------------------------------------------
 # Check URL for Auto-Opening Dialog
@@ -155,7 +161,7 @@ else:
 
                 with st.container(border=True):
 
-                    img_col, btn_col = st.columns([2, 1])
+                    img_col, btn_col1, btn_col2 = st.columns([2, 1, 1])
 
                     with img_col:
                         st.markdown('<span class="keep-row"></span>', unsafe_allow_html=True)
@@ -168,7 +174,7 @@ else:
                         except Exception:
                             pass
 
-                    with btn_col:
+                    with btn_col1:
                         if game.get("spreadsheet_url"):
                             st.link_button(
                                 "📊",
@@ -185,6 +191,18 @@ else:
                                 '<img src="https://boardgamegeek.com/favicon.ico" width="20" height="20"></a>',
                                 unsafe_allow_html=True
                             )
+
+                    with btn_col2:
+                        setup_groups = setup_groups_by_game.get(str(game["id"]))
+                        if setup_groups:
+                            if st.button(
+                                "🎲",
+                                key=f"setup_{game['id']}",
+                                help="Setup picks",
+                                use_container_width=True
+                            ):
+                                st.session_state.pop(f"setup_picks_{game['id']}", None)
+                                setup_picks_dialog(game, setup_groups)
 
                         if st.button(
                             "➕",
